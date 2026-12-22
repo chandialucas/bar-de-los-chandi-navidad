@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Álbum Digital BAR DE LOS CHANDI — Descargá, compartí o reimprimí las fotos del evento en alta resolución." />
+  <title>BAR DE LOS CHANDI — Álbum Digital Navideño 🎄</title>
+  <link rel="icon" type="image/png" href="./assets/chandi_logo_navidad.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/album.css" />
+</head>
+<body>
+  <div class="album-shell">
+    <header class="album-hero">
+      <div class="hero-brand">
+        <img id="album-logo-img" class="hero-logo" src="./assets/chandi_logo_navidad.png" alt="Logo Bar de los Chandi" />
+        <div>
+          <h1 id="album-title">BAR DE LOS CHANDI</h1>
+          <p id="album-subtitle">FELICES FIESTAS • COMPARTIENDO CON AMIGOS</p>
+          <div id="album-meta" class="hero-meta">Cargando fotos...</div>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        <select id="album-event-select" class="event-select" aria-label="Seleccionar evento"></select>
+        <button id="btn-refresh" class="btn" type="button">Actualizar</button>
+        <button id="btn-download-zip" class="btn btn-gold" type="button">Descargar todo (.ZIP)</button>
+        <a class="btn" href="./index.html">Volver al Espejo</a>
+      </div>
+    </header>
+
+    <main>
+      <div id="empty-state" class="empty-state" style="display:none;">
+        <h2>Aún no hay fotos en este evento</h2>
+        <p>Mostrá la palma abierta frente al Espejo Mágico para capturar la primera foto 10×15 cm.</p>
+      </div>
+
+      <section id="gallery-grid" class="gallery-grid" aria-label="Galería de fotos del evento"></section>
+    </main>
+  </div>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Visor de foto">
+    <div class="lightbox-top">
+      <span id="lb-counter">Foto 1 de 1</span>
+      <button id="lb-close" class="btn" type="button">Cerrar ✕</button>
+    </div>
+
+    <div class="lightbox-stage">
+      <button id="lb-prev" class="nav-arrow" type="button" aria-label="Foto anterior">‹</button>
+      <img id="lb-image" alt="Foto seleccionada en alta resolución" />
+      <button id="lb-next" class="nav-arrow" type="button" aria-label="Foto siguiente">›</button>
+    </div>
+
+    <div class="lightbox-actions">
+      <a id="lb-download" class="btn btn-gold" href="#" download>Descargar HD</a>
+      <button id="lb-share" class="btn" type="button">Compartir</button>
+
+      <div class="reprint-group">
+        <select id="lb-reprint-copies" aria-label="Copias a reimprimir">
+          <option value="1">1 copia</option>
+          <option value="2">2 copias</option>
+          <option value="3">3 copias</option>
+          <option value="4">4 copias</option>
+        </select>
+        <button id="lb-reprint" class="btn" type="button" style="border:none;">Reimprimir L1250</button>
+      </div>
+
+      <button id="lb-delete" class="btn btn-danger" type="button">Eliminar</button>
+    </div>
+  </div>
+
+  <div id="album-toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/album-web.js"></script>
+</body>
+</html>

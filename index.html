@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="BAR DE LOS CHANDI — Espejo Mágico 100% Web estilo Neón 80s/90s & Vinilo (y Edición Navideña), con guante neón, cámara 4K, impresión 10x15 y Álbum Digital QR." />
+  <title>BAR DE LOS CHANDI — Espejo Mágico Navideño 🎄</title>
+  <link rel="icon" type="image/png" href="./assets/chandi_logo_navidad.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <main id="mirror-app" class="mirror-app" data-state="idle" data-theme="navidad">
+    <div class="camera-layer">
+      <video id="camera-video" class="mirrored" autoplay playsinline muted></video>
+      <canvas id="demo-canvas" class="mirrored" style="display:none;"></canvas>
+      <div class="camera-vignette"></div>
+    </div>
+    <div class="snow-layer" aria-hidden="true"></div>
+    <canvas id="hand-canvas"></canvas>
+
+    <div class="frame-guide" aria-hidden="true">
+      <span class="frame-corner tl"></span>
+      <span class="frame-corner tr"></span>
+      <span class="frame-corner bl"></span>
+      <span class="frame-corner br"></span>
+    </div>
+
+    <header class="mirror-header">
+      <div class="event-brand">
+        <img id="brand-medallion-img" class="brand-medallion" src="./assets/chandi_logo_navidad.png" alt="Logo Bar de los Chandi" />
+        <div class="event-brand-text">
+          <h1 id="event-title" class="event-title">BAR DE LOS CHANDI</h1>
+          <p id="event-subtitle" class="event-subtitle">FELICES FIESTAS • COMPARTIENDO CON AMIGOS</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div id="gesture-status-chip" class="status-chip" title="Estado del detector de gestos">
+          <span class="status-dot"></span>
+          <span id="gesture-status-text">Iniciando gestos...</span>
+        </div>
+
+        <button id="btn-flip-camera" class="icon-btn" type="button" title="Cambiar cámara (Selfie / Trasera)">
+          <svg viewBox="0 0 24 24"><path d="M20 7h-3.17L15 5H9L7.17 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M15 13a3 3 0 0 1-5.12 2.12M9 13a3 3 0 0 1 5.12-2.12"/><polyline points="14.5 9.5 15 11.5 13 11.5"/><polyline points="9.5 16.5 9 14.5 11 14.5"/></svg>
+        </button>
+
+        <a id="link-album" class="icon-btn" href="./album.html" target="_blank" rel="noopener" title="Abrir Álbum Digital">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>
+        </a>
+
+        <button id="btn-fullscreen" class="icon-btn" type="button" title="Pantalla completa (F)">
+          <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        </button>
+
+        <button id="btn-open-settings" class="icon-btn" type="button" title="Ajustes (C)">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="mirror-center">
+      <!-- State: SLIDESHOW -->
+      <div class="slideshow-stage" aria-live="polite">
+        <button id="btn-slide-prev" class="slide-nav-btn" type="button" title="Foto anterior (👈 o Flecha izquierda)">
+          <span class="slide-nav-emoji">👈</span>
+          <span class="slide-nav-arrow">ANT.</span>
+          <span id="slide-prev-fill" class="slide-nav-fill"></span>
+        </button>
+
+        <div class="slideshow-card">
+          <img id="slideshow-photo-img" alt="Foto de la galería del evento" />
+          <span id="slideshow-counter" class="slideshow-counter">Galería • 1 / 1</span>
+          <div class="slideshow-timer-track">
+            <div id="slideshow-timer-fill" class="slideshow-timer-fill"></div>
+          </div>
+        </div>
+
+        <button id="btn-slide-next" class="slide-nav-btn" type="button" title="Próxima foto (👉 o Flecha derecha)">
+          <span class="slide-nav-emoji">👉</span>
+          <span class="slide-nav-arrow">SIG.</span>
+          <span id="slide-next-fill" class="slide-nav-fill"></span>
+        </button>
+      </div>
+
+      <!-- State: COUNTDOWN -->
+      <div class="countdown-stage" aria-live="assertive">
+        <div id="countdown-number" class="countdown-number">3</div>
+        <div id="countdown-caption" class="countdown-caption">¡Acomodate!</div>
+      </div>
+
+      <!-- State: PREVIEW / COPIES -->
+      <div class="preview-stage">
+        <div class="photo-card-shell">
+          <img id="preview-photo-img" alt="Vista previa de tu foto 10x15 cm" />
+          <span id="preview-copies-badge" class="photo-badge-copies">10×15 cm • Vista previa</span>
+        </div>
+      </div>
+
+      <!-- State: PRINTING & QR -->
+      <div class="printing-stage">
+        <img id="printing-logo-img" src="./assets/chandi_logo_navidad.png" alt="Bar de los Chandi" style="width:70px; height:70px; border-radius:50%; filter: drop-shadow(0 0 16px rgba(0,229,255,0.55));" />
+        <h2 id="printing-title" class="printing-title">Imprimiendo tu recuerdo...</h2>
+        <p id="printing-subtitle" class="printing-subtitle">Enviando a Epson L1250...</p>
+
+        <div class="printing-layout">
+          <div class="printing-thumb">
+            <img id="printing-thumb-img" alt="Foto impresa" />
+          </div>
+          <div id="printing-qr-box" class="printing-qr-box">
+            <div class="printing-qr-frame">
+              <img id="printing-qr-img" alt="Código QR para descargar tu foto" />
+            </div>
+            <span style="font-size:0.84rem; color: var(--gold-bright); font-weight:600;">Escaneá para bajar tu foto</span>
+          </div>
+        </div>
+
+        <div class="auto-return-track">
+          <div id="auto-return-fill" class="auto-return-fill"></div>
+        </div>
+
+        <button id="btn-new-photo" class="btn-gold" type="button">Continuar (🖐️ o Espacio)</button>
+      </div>
+    </section>
+
+    <footer class="mirror-footer">
+      <div id="live-gesture-bar" class="live-gesture-bar">
+        <span id="live-gesture-text">Gesto detectado</span>
+      </div>
+
+      <!-- SLIDESHOW Gesture Bar -->
+      <div class="slideshow-dock">
+        <div class="slideshow-hint">
+          <strong>👈 / 👉 Índice y pulgar</strong><br />
+          Pasar fotos • cada <span id="slideshow-interval-label">5</span> s
+        </div>
+
+        <div class="slideshow-actions">
+          <button id="btn-slideshow-print" class="slideshow-print-cta" type="button">
+            <div class="gesture-ring-wrap small" aria-hidden="true">
+              <svg class="gesture-ring-svg" viewBox="0 0 64 64">
+                <circle class="ring-track" cx="32" cy="32" r="28"></circle>
+                <circle id="ring-slideshow-print" class="ring-progress confirm" cx="32" cy="32" r="28"></circle>
+              </svg>
+              <span class="gesture-emoji">👍</span>
+            </div>
+            <div style="text-align:left;">
+              <strong style="display:block; font-size:0.9rem; color:var(--ink-primary);">Imprimir esta foto</strong>
+              <span style="font-size:0.74rem; color:var(--confirm);">Pulgar arriba 👍</span>
+            </div>
+          </button>
+
+          <button id="btn-exit-slideshow" class="slideshow-palm-cta" type="button">
+            <div class="gesture-ring-wrap small" aria-hidden="true">
+              <svg class="gesture-ring-svg" viewBox="0 0 64 64">
+                <circle class="ring-track" cx="32" cy="32" r="28"></circle>
+                <circle id="ring-slideshow-palm" class="ring-progress" cx="32" cy="32" r="28"></circle>
+              </svg>
+              <span class="gesture-emoji">🖐️</span>
+            </div>
+            <div style="text-align:left;">
+              <strong style="display:block; font-size:0.9rem; color:var(--ink-primary);">Sacar nueva foto</strong>
+              <span style="font-size:0.74rem; color:var(--gold-bright);">Palma abierta 🖐️</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- IDLE Gesture Invitation -->
+      <div class="idle-dock">
+        <div class="idle-gesture-cta">
+          <div class="gesture-ring-wrap" aria-hidden="true">
+            <svg class="gesture-ring-svg" viewBox="0 0 64 64">
+              <circle class="ring-track" cx="32" cy="32" r="28"></circle>
+              <circle id="ring-palm" class="ring-progress" cx="32" cy="32" r="28"></circle>
+            </svg>
+            <span class="gesture-emoji">🖐️</span>
+          </div>
+          <div class="cta-copy">
+            <h2>Mostrá la palma abierta para sacar tu foto</h2>
+            <p>Conteo 3-2-1 • Recuerdo 10×15 cm • Bar de los Chandi</p>
+          </div>
+        </div>
+
+        <div class="idle-side">
+          <div id="mini-qr-card" class="mini-qr-card">
+            <img id="mini-qr-img" alt="QR del Álbum Digital" />
+            <div class="mini-qr-text">
+              <strong>Álbum Digital</strong>
+              <span>Escaneá con<br />tu celular</span>
+            </div>
+          </div>
+          <button id="btn-manual-shoot" class="btn-gold" type="button">Sacar foto</button>
+        </div>
+      </div>
+
+      <!-- STAGE 2: REVIEW PHOTO -->
+      <div class="review-dock">
+        <div class="copies-timeout-wrap">
+          <div id="review-prompt-pill" class="stage-prompt-pill">¿Te gustó la foto? • Se descarta y vuelve a la galería en 10 s</div>
+          <div class="copies-timeout-track">
+            <div id="review-timeout-fill" class="copies-timeout-fill"></div>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button id="btn-approve-photo" type="button" class="gesture-action-btn confirm">
+            <div class="gesture-ring-wrap small" aria-hidden="true">
+              <svg class="gesture-ring-svg" viewBox="0 0 64 64">
+                <circle class="ring-track" cx="32" cy="32" r="28"></circle>
+                <circle id="ring-approve" class="ring-progress confirm" cx="32" cy="32" r="28"></circle>
+              </svg>
+              <span class="gesture-emoji">👍</span>
+            </div>
+            <div>
+              <span class="gesture-action-title">¡Me gusta! Elegir copias</span>
+              <span class="gesture-action-sub">Mantené pulgar arriba 👍 o presioná Enter</span>
+            </div>
+          </button>
+
+          <button id="btn-retake-photo" type="button" class="gesture-action-btn cancel">
+            <div class="gesture-ring-wrap small" aria-hidden="true">
+              <svg class="gesture-ring-svg" viewBox="0 0 64 64">
+                <circle class="ring-track" cx="32" cy="32" r="28"></circle>
+                <circle id="ring-retake" class="ring-progress cancel" cx="32" cy="32" r="28"></circle>
+              </svg>
+              <span class="gesture-emoji">👎</span>
+            </div>
+            <div>
+              <span id="btn-retake-title" class="gesture-action-title">Repetir foto</span>
+              <span id="btn-retake-sub" class="gesture-action-sub">Pulgar abajo 👎 para sacar otra toma</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- STAGE 3: CHOOSE COPIES & PRINT -->
+      <div class="copies-dock">
+        <div class="copies-timeout-wrap">
+          <div id="copies-timeout-pill" class="stage-prompt-pill">Elegí copias con los dedos • Se guarda sin imprimir en 7 s</div>
+          <div class="copies-timeout-track">
+            <div id="copies-timeout-fill" class="copies-timeout-fill"></div>
+          </div>
+        </div>
+
+        <div class="copies-row" role="group" aria-label="Cantidad de copias">
+          <span class="copies-label">Elegí copias con los dedos o tocá:</span>
+          <button type="button" class="copy-pill selected" data-copies="1">
+            <span>☝️ 1 copia</span>
+            <span class="copy-hold-bar"></span>
+          </button>
+          <button type="button" class="copy-pill" data-copies="2">
+            <span>✌️ 2 copias</span>
+            <span class="copy-hold-bar"></span>
+          </button>
+          <button type="button" class="copy-pill" data-copies="3">
+            <span>🤟 3 copias</span>
+            <span class="copy-hold-bar"></span>
+          </button>
+          <button type="button" class="copy-pill" data-copies="4">
+            <span>🖖 4 copias</span>
+            <span class="copy-hold-bar"></span>
+          </button>
+        </div>
+
+        <div class="actions-row">
+          <button id="btn-confirm-print" type="button" class="gesture-action-btn confirm">
+            <div class="gesture-ring-wrap small" aria-hidden="true">
+              <svg class="gesture-ring-svg" viewBox="0 0 64 64">
+                <circle class="ring-track" cx="32" cy="32" r="28"></circle>
+                <circle id="ring-confirm" class="ring-progress confirm" cx="32" cy="32" r="28"></circle>
+              </svg>
+              <span class="gesture-emoji">👍</span>
+            </div>
+            <div>
+              <span id="btn-print-title" class="gesture-action-title">Imprimir (1 copia)</span>
+              <span class="gesture-action-sub">Mantené pulgar arriba 👍 o presioná Enter</span>
+            </div>
+          </button>
+
+          <button id="btn-cancel-print" type="button" class="gesture-action-btn cancel">
+            <div class="gesture-ring-wrap small" aria-hidden="true">
+              <svg class="gesture-ring-svg" viewBox="0 0 64 64">
+                <circle class="ring-track" cx="32" cy="32" r="28"></circle>
+                <circle id="ring-cancel" class="ring-progress cancel" cx="32" cy="32" r="28"></circle>
+              </svg>
+              <span class="gesture-emoji">👎</span>
+            </div>
+            <div>
+              <span id="btn-cancel-print-title" class="gesture-action-title">Cancelar y volver al espejo</span>
+              <span id="btn-cancel-print-sub" class="gesture-action-sub">Pulgar abajo 👎 o Esc (no imprime)</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Settings Slide-over Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
+  <aside id="settings-drawer" class="settings-drawer" aria-label="Configuración del Espejo Mágico">
+    <div class="drawer-header">
+      <h2>Ajustes (Versión Web)</h2>
+      <button id="btn-close-settings" class="icon-btn" type="button" title="Cerrar ajustes">
+        <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="drawer-tabs" role="tablist">
+      <button class="drawer-tab active" data-tab="event" type="button">Evento</button>
+      <button class="drawer-tab" data-tab="printer" type="button">L1250</button>
+      <button class="drawer-tab" data-tab="camera" type="button">Cámara</button>
+      <button class="drawer-tab" data-tab="gestures" type="button">Nube/QR</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Tab 1: Evento & Marco -->
+      <div id="tab-event" class="tab-panel active">
+        <div class="field-group">
+          <label for="cfg-theme-edition">Edición / Temática del Bar</label>
+          <select id="cfg-theme-edition">
+            <option value="neon">⚡ Bar de los Chandi — Neón 80s/90s & Vinilo</option>
+            <option value="navidad">🎄 Bar de los Chandi — Edición Navideña Neón</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="cfg-event-select">Evento activo (Álbum)</label>
+          <select id="cfg-event-select"></select>
+        </div>
+
+        <div class="field-group">
+          <label for="cfg-event-name">Título en el espejo y en el marco 10×15</label>
+          <input id="cfg-event-name" type="text" placeholder="Ej: BAR DE LOS CHANDI" />
+        </div>
+
+        <div class="field-group">
+          <label for="cfg-event-subtitle">Subtítulo / Fecha</label>
+          <input id="cfg-event-subtitle" type="text" placeholder="Ej: FELICES FIESTAS • COMPARTIENDO CON AMIGOS" />
+        </div>
+
+        <div class="field-group">
+          <label for="cfg-frame-style">Estilo de marco 10×15 cm (4×6")</label>
+          <select id="cfg-frame-style">
+            <option value="chandi-neon">⚡ Marco Neón 80s/90s (TV NEC + Vinilo + Bola Disco)</option>
+            <option value="chandi-navidad">🎄 Marco Navideño Neón (TV Papá Noel + Muérdago + Vinilo)</option>
+            <option value="chandi-vinyl">💿 Foto Completa + Logo Vinilo Neón</option>
+            <option value="none">Sin Marco (foto limpia borde a borde)</option>
+            <option value="custom">Marco PNG Personalizado</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="input-custom-frame">Subir marco PNG transparente (ideal 1200×1800 px)</label>
+          <input id="input-custom-frame" type="file" accept="image/png" />
+        </div>
+
+        <div class="info-box">
+          <strong>Crear nuevo evento separado</strong>
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <input id="cfg-new-event-name" type="text" placeholder="Ej: Fiesta Retro de los Chandi" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid var(--border-hairline); background:var(--surface-input); color:var(--ink-primary);" />
+            <button id="btn-create-event" class="btn-gold" type="button" style="padding:8px 14px;">Crear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Impresión Web 10x15 Epson L1250 -->
+      <div id="tab-printer" class="tab-panel">
+        <div class="toggle-row">
+          <div>
+            <span>Modo Simulación (no imprime ni abre diálogo)</span>
+            <small>Desactivalo en el evento para imprimir directo en tu Epson L1250</small>
+          </div>
+          <input id="cfg-simulate-print" type="checkbox" />
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label for="cfg-default-copies">Copias por defecto</label>
+            <select id="cfg-default-copies">
+              <option value="1">1 copia</option>
+              <option value="2">2 copias</option>
+              <option value="3">3 copias</option>
+              <option value="4">4 copias</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="cfg-max-copies">Máximo de copias</label>
+            <select id="cfg-max-copies">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="btn-print-test" class="btn-ghost" type="button">Imprimir prueba 10×15 cm</button>
+
+        <div class="info-box">
+          <strong>Impresión silenciosa en Windows 10 (sin servidor Python):</strong><br />
+          1. Poné tu <em>EPSON L1250 Series</em> como impresora predeterminada en Windows 10 con papel <em>10×15 cm (4×6") Sin bordes</em>.<br />
+          2. Abrí esta página usando el archivo <strong>abrir_espejo_web_kiosko.bat</strong> (usa <code>--kiosk-printing</code> de Chrome/Edge para imprimir automático las N copias sin cartel).
+        </div>
+      </div>
+
+      <!-- Tab 3: Cámara Raptor Vision 4K / Celular -->
+      <div id="tab-camera" class="tab-panel">
+        <div class="field-group">
+          <label for="cfg-camera-facing">Cámara en celular / tablet (Selfie / Trasera)</label>
+          <select id="cfg-camera-facing">
+            <option value="">Automática (Selfie en celular / USB en PC)</option>
+            <option value="user">Cámara Frontal (Selfies)</option>
+            <option value="environment">Cámara Trasera</option>
+          </select>
+        </div>
+
+        <button id="btn-flip-camera-drawer" class="btn-gold" type="button">Cambiar cámara (Selfie / Trasera)</button>
+
+        <div class="field-group">
+          <label for="cfg-camera-id">Cámara específica (PC / USB Raptor Vision 4K)</label>
+          <select id="cfg-camera-id"></select>
+        </div>
+
+        <div class="field-group">
+          <label for="cfg-camera-res">Resolución objetivo (Raptor Vision 4K)</label>
+          <select id="cfg-camera-res">
+            <option value="4k">4K Ultra HD (3840×2160) — Recomendado</option>
+            <option value="1080p">Full HD (1920×1080)</option>
+            <option value="720p">HD (1280×720)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="cfg-mirror-mode">Tipo de pantalla del espejo</label>
+          <select id="cfg-mirror-mode">
+            <option value="normal">Pantalla Normal (cámara 100% visible)</option>
+            <option value="glass">Vidrio Espejo Espía (fondo negro puro)</option>
+          </select>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <span>Vista previa en espejo</span>
+            <small>Invierte horizontalmente para moverse natural frente al espejo</small>
+          </div>
+          <input id="cfg-mirror-preview" type="checkbox" />
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <span>Des-espejar foto impresa</span>
+            <small>Textos en remeras y carteles salen legibles al imprimir</small>
+          </div>
+          <input id="cfg-unmirror-output" type="checkbox" />
+        </div>
+
+        <div class="info-box">
+          <strong>Cámara activa:</strong> <span id="camera-live-info">Detectando...</span>
+        </div>
+
+        <button id="btn-toggle-demo" class="btn-ghost" type="button">Alternar Cámara Demo (Tecla D)</button>
+      </div>
+
+      <!-- Tab 4: Gestos, Galería & Nube Supabase -->
+      <div id="tab-gestures" class="tab-panel">
+        <div class="field-row">
+          <div class="field-group">
+            <label for="cfg-countdown">Temporizador (seg)</label>
+            <input id="cfg-countdown" type="number" min="1" max="10" value="3" />
+          </div>
+          <div class="field-group">
+            <label for="cfg-hold-ms">Sostener gesto (ms)</label>
+            <input id="cfg-hold-ms" type="number" min="500" max="2500" step="50" value="1150" />
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <span>Galería automática por inactividad</span>
+            <small>Muestra las fotos sacadas cuando nadie usa el espejo</small>
+          </div>
+          <input id="cfg-slideshow-enabled" type="checkbox" />
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label for="cfg-slideshow-idle">Inactividad (seg)</label>
+            <input id="cfg-slideshow-idle" type="number" min="3" max="120" value="10" />
+          </div>
+          <div class="field-group">
+            <label for="cfg-slideshow-interval">Cada foto (seg)</label>
+            <input id="cfg-slideshow-interval" type="number" min="2" max="30" value="5" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="zoom-control-header">
+            <label for="cfg-gallery-zoom">Zoom de la galería (monitor vertical / horizontal)</label>
+            <span id="cfg-gallery-zoom-value" class="zoom-value-badge">100%</span>
+          </div>
+          <input id="cfg-gallery-zoom" class="zoom-slider" type="range" min="60" max="150" step="5" value="100" />
+          <div class="zoom-presets" role="group" aria-label="Accesos rápidos de zoom">
+            <button type="button" class="zoom-preset-btn" data-zoom="80">80%</button>
+            <button type="button" class="zoom-preset-btn" data-zoom="100">100%</button>
+            <button type="button" class="zoom-preset-btn" data-zoom="125">125% Vert.</button>
+            <button type="button" class="zoom-preset-btn" data-zoom="140">140%</button>
+          </div>
+          <span class="zoom-hint">En monitor vertical (9:16), 125% llena toda la pantalla de arriba a abajo.</span>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label for="cfg-review-timeout">Espera tras foto sin elegir (seg)</label>
+            <input id="cfg-review-timeout" type="number" min="5" max="60" value="10" />
+          </div>
+          <div class="field-group">
+            <label for="cfg-copies-timeout">Espera en menú copias (seg)</label>
+            <input id="cfg-copies-timeout" type="number" min="3" max="30" value="7" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="cfg-hand-style">Estilo visual de la mano detectada</label>
+          <select id="cfg-hand-style">
+            <option value="neon-glove">⚡ Guante Neón 80s/90s (ecualizador + tubos neón)</option>
+            <option value="mj-glove">✨ Guante con brillos (estilo Michael Jackson)</option>
+            <option value="thick">Líneas gruesas luminosas Neón</option>
+            <option value="classic">Líneas clásicas finas Neón</option>
+            <option value="none">Ocultar mano</option>
+          </select>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <span>Efectos de sonido</span>
+            <small>Cuenta regresiva, obturador y confirmación</small>
+          </div>
+          <input id="cfg-sound-enabled" type="checkbox" />
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <span>Mostrar código QR en pantalla</span>
+            <small>Para que los invitados escaneen con 4G/5G</small>
+          </div>
+          <input id="cfg-show-qr" type="checkbox" />
+        </div>
+
+        <div class="info-box">
+          <strong>Nube Supabase (Álbum QR por 4G/5G — Opcional)</strong>
+          <div class="field-group" style="margin-top:8px;">
+            <label for="cfg-supabase-url">Supabase URL</label>
+            <input id="cfg-supabase-url" type="text" placeholder="https://xxxx.supabase.co" />
+          </div>
+          <div class="field-group" style="margin-top:8px;">
+            <label for="cfg-supabase-key">Supabase Anon Key</label>
+            <input id="cfg-supabase-key" type="text" placeholder="eyJhbGciOi..." />
+          </div>
+          <div class="field-group" style="margin-top:8px;">
+            <label for="cfg-supabase-bucket">Bucket público</label>
+            <input id="cfg-supabase-bucket" type="text" value="espejo-fotos" />
+          </div>
+          <button id="btn-test-cloud" class="btn-ghost" type="button" style="margin-top:10px; width:100%;">Probar conexión Supabase</button>
+          <div style="margin-top:8px; font-size:0.76rem;">
+            <strong>Estado:</strong> <span id="cloud-status-text">Solo local</span><br />
+            <strong>URL Álbum QR:</strong> <span id="network-album-url" style="word-break:break-all;"></span>
+          </div>
+        </div>
+
+        <a id="drawer-album-link" class="btn-ghost" href="./album.html" target="_blank" rel="noopener">Abrir Álbum Digital</a>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <span style="font-size:0.75rem; color:var(--ink-muted);">Atajos: C Ajustes • F Fullscreen</span>
+      <button id="btn-save-settings" class="btn-gold" type="button">Guardar cambios</button>
+    </div>
+  </aside>
+
+  <script src="./js/qrcode.min.js"></script>
+  <script type="module" src="./js/mirror-web.js"></script>
+</body>
+</html>
