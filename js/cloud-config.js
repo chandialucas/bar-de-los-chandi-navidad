@@ -7,7 +7,7 @@
  * Si se dejan vacías, la app funciona igual guardando todo localmente en el navegador (IndexedDB).
  */
 export const CLOUD_DEFAULTS = {
-  supabaseUrl: '', // Ej: 'https://xxxxxxxxxxxx.supabase.co'
-  supabaseAnonKey: '', // Tu clave pública "anon" de Supabase
+  supabaseUrl: 'https://cftrrgnvvdogspbcscky.supabase.co', // Ej: 'https://xxxxxxxxxxxx.supabase.co'
+  supabaseAnonKey: 'sb_publishable_-AatWxyVsg3vNxWVZnJIAQ_xxg4TIP2', // Tu clave pública "anon" de Supabase
   storageBucket: 'espejo-fotos',
 };
