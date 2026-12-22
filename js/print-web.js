@@ -116,17 +116,17 @@ export async function generateTestCardDataUrl(eventName = 'BAR DE LOS CHANDI', t
 
   ctx.fillStyle = '#F4F7FF';
   ctx.font = '500 26px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('IMPRESORA: EPSON L1250 (MODO WEB KIOSKO)', PRINT_W / 2, 725);
+  ctx.fillText('IMPRESORA: EPSON L1250 WiFi — VERTICAL 10×15 cm', PRINT_W / 2, 725);
   ctx.fillText(`FECHA: ${new Date().toLocaleString()}`, PRINT_W / 2, 780);
-  ctx.fillText('Si el borde dorado sale parejo, el papel 10×15 está calibrado.', PRINT_W / 2, 850);
+  ctx.fillText('Papel Fotográfico 10×15 cm • Sin bordes • Impresión directa', PRINT_W / 2, 850);
 
   const swatches = [
     ['#00AEEF', 'C'],
     ['#EC008C', 'M'],
     ['#FFF200', 'Y'],
     ['#181411', 'K'],
-    ['#5C6534', 'OLIVA'],
-    ['#D4A857', 'LATÓN'],
+    ['#39FF14', 'NEÓN'],
+    ['#FF2A9D', 'CHANDI'],
   ];
   const sw = 148;
   const startX = (PRINT_W - (sw * swatches.length + 20 * (swatches.length - 1))) / 2;
@@ -135,10 +135,10 @@ export async function generateTestCardDataUrl(eventName = 'BAR DE LOS CHANDI', t
     const y = 1160;
     ctx.fillStyle = color;
     ctx.fillRect(x, y, sw, 180);
-    ctx.strokeStyle = '#F3EBD6';
+    ctx.strokeStyle = '#F4F7FF';
     ctx.lineWidth = 2;
     ctx.strokeRect(x, y, sw, 180);
-    ctx.fillStyle = '#D4A857';
+    ctx.fillStyle = '#00E5FF';
     ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
     ctx.fillText(label, x + sw / 2, y + 225);
   });

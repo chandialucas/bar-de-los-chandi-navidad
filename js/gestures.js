@@ -1,7 +1,7 @@
 /**
  * Real-time Hand Gesture Recognizer using MediaPipe HandLandmarker (100% Web CDN).
  * Bar de los Chandi edition — default real-time hand overlay:
- *  - 'neon-glove' : Electric 80s/90s dual-tube Neon Glove (cyan/magenta or festive red/green) + wrist equalizer
+ *  - 'neon-glove' : Seamless solid fluorescent-green (#39FF14) Neon Glove with outer glow & no internal phalanx lines
  *  - 'mj-glove'   : Shimmering silver/diamond sequin glove (Michael Jackson style)
  *  - 'thick'      : Bold luminous neon lines & glowing joints
  *  - 'classic'    : Fine minimalist neon skeleton lines
@@ -30,6 +30,9 @@ const FINGER_CHAINS = [
   { pts: [13, 14, 15, 16], baseScale: 0.225, tipScale: 0.16 },
   { pts: [17, 18, 19, 20], baseScale: 0.2, tipScale: 0.145 },
 ];
+
+let _neonGloveCanvas = null;
+let _neonGloveCtx = null;
 
 function dist2D(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
@@ -104,9 +107,9 @@ function drawTaperedCapsule(ctx, a, b, r1, r2, strokeOnly = false) {
 }
 
 /**
- * Render an 80s/90s Electric Neon Glove anchored to the 21 MediaPipe hand landmarks:
- * translucent dark synthwave glove silhouette + glowing dual-tube neon contour (cyan/magenta
- * or festive red/green in Christmas mode) + animated 80s stereo equalizer wrist cuff + tip flares.
+ * Render a seamless, solid fluorescent-green (#39FF14) Neon Glove anchored to the 21 hand landmarks.
+ * Uses an offscreen silhouette mask so palm + articulated fingers fuse into a single uniform fill
+ * with glowing outer neon aura and ZERO internal phalanx lines or joint overlap seams.
  */
 export function renderNeonGlove(ctx, pts, gesture, nowMs = performance.now(), themeEdition = 'neon') {
   const wrist = pts[0];
@@ -115,32 +118,11 @@ export function renderNeonGlove(ctx, pts, gesture, nowMs = performance.now(), th
   const pinkyMcp = pts[17];
 
   const palmWidth = Math.max(dist2D(indexMcp, pinkyMcp), dist2D(wrist, middleMcp) * 0.72, 26);
-  const palmCenter = {
-    x: (wrist.x + indexMcp.x + middleMcp.x + pinkyMcp.x) / 4,
-    y: (wrist.y + indexMcp.y + middleMcp.y + pinkyMcp.y) / 4,
-  };
 
-  const isNavidad = themeEdition === 'navidad';
-  let primaryNeon = isNavidad ? '#00FF85' : '#00E5FF';
-  let secondaryNeon = isNavidad ? '#FF2E54' : '#FF2A9D';
-  let highlightNeon = '#FFD166';
-
-  if (gesture === 'THUMBS_UP') {
-    primaryNeon = '#00FF88';
-    secondaryNeon = '#5CE1FF';
-    highlightNeon = '#C8FFE5';
-  } else if (gesture === 'THUMBS_DOWN') {
-    primaryNeon = '#FF2A6D';
-    secondaryNeon = '#FF7A00';
-    highlightNeon = '#FFD6E2';
-  } else if (gesture === 'OPEN_PALM') {
-    primaryNeon = isNavidad ? '#FF2E54' : '#FF2A9D';
-    secondaryNeon = isNavidad ? '#00FF85' : '#00E5FF';
-    highlightNeon = '#FFF0A8';
-  }
-
+  const neonGreen = '#39FF14';
+  const neonAura = '#2BFF00';
   const t = nowMs * 0.001;
-  const pulse = 0.85 + 0.15 * Math.sin(t * 6.0);
+  const pulse = 0.88 + 0.12 * Math.sin(t * 5.2);
 
   // Wrist cuff geometry
   const axisX = middleMcp.x - wrist.x;
@@ -151,7 +133,7 @@ export function renderNeonGlove(ctx, pts, gesture, nowMs = performance.now(), th
   const px = -uy;
   const py = ux;
   const cuffDrop = palmWidth * 0.28;
-  const cuffHalfW = palmWidth * 0.45;
+  const cuffHalfW = palmWidth * 0.44;
   const cuffCenter = { x: wrist.x - ux * cuffDrop, y: wrist.y - uy * cuffDrop };
   const cuffLeft = { x: cuffCenter.x + px * cuffHalfW, y: cuffCenter.y + py * cuffHalfW };
   const cuffRight = { x: cuffCenter.x - px * cuffHalfW, y: cuffCenter.y - py * cuffHalfW };
@@ -160,152 +142,106 @@ export function renderNeonGlove(ctx, pts, gesture, nowMs = performance.now(), th
   const wristThumb = dLeftThumb <= dRightThumb ? cuffLeft : cuffRight;
   const wristPinky = dLeftThumb <= dRightThumb ? cuffRight : cuffLeft;
 
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  // 1. Dark translucent synthwave glove body so neon pops strongly over camera or photos
-  const palmGrad = ctx.createRadialGradient(
-    palmCenter.x,
-    palmCenter.y,
-    palmWidth * 0.1,
-    palmCenter.x,
-    palmCenter.y,
-    palmWidth * 1.35
-  );
-  palmGrad.addColorStop(0, isNavidad ? 'rgba(22, 10, 24, 0.56)' : 'rgba(14, 10, 42, 0.56)');
-  palmGrad.addColorStop(1, 'rgba(6, 5, 18, 0.68)');
-
-  ctx.fillStyle = palmGrad;
-  ctx.shadowColor = primaryNeon;
-  ctx.shadowBlur = Math.max(18, palmWidth * 0.34) * pulse;
-
   const palmPoly = [wristThumb, pts[1], pts[2], pts[5], pts[9], pts[13], pts[17], wristPinky];
-  ctx.beginPath();
-  ctx.moveTo(palmPoly[0].x, palmPoly[0].y);
-  for (let i = 1; i < palmPoly.length; i++) ctx.lineTo(palmPoly[i].x, palmPoly[i].y);
-  ctx.closePath();
-  ctx.fill();
 
-  for (const chain of FINGER_CHAINS) {
-    const indices = chain.pts;
-    for (let i = 0; i < indices.length - 1; i++) {
-      const f0 = i / (indices.length - 1);
-      const f1 = (i + 1) / (indices.length - 1);
-      const r0 = palmWidth * (chain.baseScale + (chain.tipScale - chain.baseScale) * f0) * 0.5;
-      const r1 = palmWidth * (chain.baseScale + (chain.tipScale - chain.baseScale) * f1) * 0.5;
-      drawTaperedCapsule(ctx, pts[indices[i]], pts[indices[i + 1]], r0, r1, false);
-    }
+  // Draw the unified solid silhouette into a reusable offscreen layer so overlapping phalanges
+  // never produce internal seams or double-alpha joint rings.
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const p of pts) {
+    if (p.x < minX) minX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y > maxY) maxY = p.y;
+  }
+  for (const p of [wristThumb, wristPinky]) {
+    if (p.x < minX) minX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y > maxY) maxY = p.y;
   }
 
-  // 2. Outer Glowing Neon Tube Outline (Palm + 5 Articulated Fingers)
-  const drawGloveContour = (color, width, blur) => {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = blur;
+  const pad = Math.ceil(Math.max(36, palmWidth * 0.45));
+  const ox = Math.floor(minX - pad);
+  const oy = Math.floor(minY - pad);
+  const bw = Math.max(4, Math.ceil(maxX - minX + pad * 2));
+  const bh = Math.max(4, Math.ceil(maxY - minY + pad * 2));
 
-    ctx.beginPath();
-    ctx.moveTo(palmPoly[0].x, palmPoly[0].y);
-    for (let i = 1; i < palmPoly.length; i++) ctx.lineTo(palmPoly[i].x, palmPoly[i].y);
-    ctx.closePath();
-    ctx.stroke();
+  const drawSilhouette = (targetCtx) => {
+    targetCtx.fillStyle = neonGreen;
+    targetCtx.strokeStyle = neonGreen;
+    targetCtx.lineJoin = 'round';
+    targetCtx.lineCap = 'round';
+    targetCtx.lineWidth = Math.max(6, palmWidth * 0.16);
 
+    // Unified rounded palm silhouette
+    targetCtx.beginPath();
+    targetCtx.moveTo(palmPoly[0].x, palmPoly[0].y);
+    for (let i = 1; i < palmPoly.length; i++) targetCtx.lineTo(palmPoly[i].x, palmPoly[i].y);
+    targetCtx.closePath();
+    targetCtx.fill();
+    targetCtx.stroke();
+
+    // Smooth thumb web bridge
+    targetCtx.beginPath();
+    targetCtx.moveTo(pts[1].x, pts[1].y);
+    targetCtx.lineTo(pts[2].x, pts[2].y);
+    targetCtx.lineTo(pts[5].x, pts[5].y);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    // All 5 articulated fingers (solid fill only — zero internal phalanx lines)
     for (const chain of FINGER_CHAINS) {
       const indices = chain.pts;
       for (let i = 0; i < indices.length - 1; i++) {
         const f0 = i / (indices.length - 1);
         const f1 = (i + 1) / (indices.length - 1);
-        const r0 = palmWidth * (chain.baseScale + (chain.tipScale - chain.baseScale) * f0) * 0.48;
-        const r1 = palmWidth * (chain.baseScale + (chain.tipScale - chain.baseScale) * f1) * 0.48;
-        drawTaperedCapsule(ctx, pts[indices[i]], pts[indices[i + 1]], r0, r1, true);
+        const r0 = palmWidth * (chain.baseScale + (chain.tipScale - chain.baseScale) * f0) * 0.54;
+        const r1 = palmWidth * (chain.baseScale + (chain.tipScale - chain.baseScale) * f1) * 0.54;
+        drawTaperedCapsule(targetCtx, pts[indices[i]], pts[indices[i + 1]], r0, r1, false);
       }
     }
   };
 
-  // Outer magenta/secondary aura -> bright primary neon tube -> white hot glass core
-  drawGloveContour(secondaryNeon, Math.max(6.5, palmWidth * 0.085), Math.max(22, palmWidth * 0.36) * pulse);
-  drawGloveContour(primaryNeon, Math.max(3.6, palmWidth * 0.048), Math.max(12, palmWidth * 0.2));
-  drawGloveContour('rgba(255, 255, 255, 0.92)', Math.max(1.5, palmWidth * 0.018), 4);
-
-  // 3. Inner Neon Circuit Lines & Glowing Joint Nodes
-  ctx.strokeStyle = secondaryNeon;
-  ctx.shadowColor = secondaryNeon;
-  ctx.shadowBlur = Math.max(10, palmWidth * 0.16);
-  ctx.lineWidth = Math.max(2.4, palmWidth * 0.032);
-  for (const chain of FINGER_CHAINS) {
-    ctx.beginPath();
-    ctx.moveTo(pts[chain.pts[0]].x, pts[chain.pts[0]].y);
-    for (let i = 1; i < chain.pts.length; i++) {
-      ctx.lineTo(pts[chain.pts[i]].x, pts[chain.pts[i]].y);
+  if (typeof document !== 'undefined') {
+    if (!_neonGloveCanvas) {
+      _neonGloveCanvas = document.createElement('canvas');
+      _neonGloveCtx = _neonGloveCanvas.getContext('2d');
     }
-    ctx.stroke();
-  }
-
-  // Knuckle neon arc
-  const knuckles = [pts[2], pts[5], pts[9], pts[13], pts[17]];
-  ctx.strokeStyle = primaryNeon;
-  ctx.shadowColor = primaryNeon;
-  ctx.lineWidth = Math.max(2.6, palmWidth * 0.036);
-  ctx.beginPath();
-  ctx.moveTo(knuckles[0].x, knuckles[0].y);
-  for (let i = 1; i < knuckles.length; i++) ctx.lineTo(knuckles[i].x, knuckles[i].y);
-  ctx.stroke();
-
-  // Glowing neon fingertip rings & knuckle dots
-  for (let i = 0; i < pts.length; i++) {
-    const isTip = i === 4 || i === 8 || i === 12 || i === 16 || i === 20;
-    const isKnuckle = i === 5 || i === 9 || i === 13 || i === 17;
-    if (!isTip && !isKnuckle) continue;
-    const r = isTip ? Math.max(6.5, palmWidth * 0.085) : Math.max(4.2, palmWidth * 0.052);
-    ctx.beginPath();
-    ctx.arc(pts[i].x, pts[i].y, r, 0, Math.PI * 2);
-    ctx.fillStyle = isTip ? '#FFFFFF' : primaryNeon;
-    ctx.shadowColor = isTip ? primaryNeon : secondaryNeon;
-    ctx.shadowBlur = isTip ? 18 : 10;
-    ctx.fill();
-  }
-
-  // 4. Retro 80s Audio Equalizer Bars on the Wrist Cuff (5 animated neon bars!)
-  const eqColors = isNavidad
-    ? ['#00FF85', '#FFD166', '#FF2E54', '#FFD166', '#00FF85']
-    : ['#00E5FF', '#5CE1FF', '#FFD166', '#FF2A9D', '#B624FF'];
-  const barWidth = Math.max(3.5, palmWidth * 0.068);
-  const maxBarH = palmWidth * 0.32;
-  for (let b = 0; b < 5; b++) {
-    const u = 0.16 + (b / 4) * 0.68;
-    const base = lerpPt(wristThumb, wristPinky, u);
-    const level = 0.35 + 0.65 * Math.abs(Math.sin(t * (5.2 + b * 1.1) + b * 1.4));
-    const h = maxBarH * level;
-    const tip = { x: base.x + ux * h, y: base.y + uy * h };
-    ctx.strokeStyle = eqColors[b];
-    ctx.shadowColor = eqColors[b];
-    ctx.shadowBlur = 12;
-    ctx.lineWidth = barWidth;
-    ctx.beginPath();
-    ctx.moveTo(base.x, base.y);
-    ctx.lineTo(tip.x, tip.y);
-    ctx.stroke();
-  }
-
-  // 5. Electric Neon Starburst Flares on fingertips & palm center
-  const baseStarR = Math.max(9, palmWidth * 0.19);
-  const flares = [
-    { pt: pts[4], phase: 0.3, color: primaryNeon },
-    { pt: pts[8], phase: 1.5, color: secondaryNeon },
-    { pt: pts[12], phase: 2.8, color: highlightNeon },
-    { pt: pts[16], phase: 4.1, color: primaryNeon },
-    { pt: pts[20], phase: 5.3, color: secondaryNeon },
-    { pt: palmCenter, phase: 0.8, color: highlightNeon },
-  ];
-  for (const fl of flares) {
-    const wave = Math.sin(t * 4.8 + fl.phase);
-    if (wave > 0.25) {
-      drawStarburst(ctx, fl.pt.x, fl.pt.y, baseStarR * (0.55 + 0.55 * wave), t + fl.phase, 0.4 + 0.6 * wave, fl.color);
+    if (_neonGloveCanvas.width < bw || _neonGloveCanvas.height < bh) {
+      _neonGloveCanvas.width = Math.max(_neonGloveCanvas.width, bw);
+      _neonGloveCanvas.height = Math.max(_neonGloveCanvas.height, bh);
     }
-  }
 
-  ctx.restore();
+    const gctx = _neonGloveCtx;
+    gctx.save();
+    gctx.clearRect(0, 0, bw, bh);
+    gctx.translate(-ox, -oy);
+    drawSilhouette(gctx);
+    gctx.restore();
+
+    ctx.save();
+    // Pass 1: Wide outer fluorescent green neon aura
+    ctx.shadowColor = neonAura;
+    ctx.shadowBlur = Math.max(26, palmWidth * 0.48) * pulse;
+    ctx.globalAlpha = 0.55;
+    ctx.drawImage(_neonGloveCanvas, 0, 0, bw, bh, ox, oy, bw, bh);
+
+    // Pass 2: Crisp, uniform solid fluorescent green fill + tight luminous edge
+    ctx.shadowColor = neonGreen;
+    ctx.shadowBlur = Math.max(10, palmWidth * 0.18);
+    ctx.globalAlpha = 0.86;
+    ctx.drawImage(_neonGloveCanvas, 0, 0, bw, bh, ox, oy, bw, bh);
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.shadowColor = neonGreen;
+    ctx.shadowBlur = Math.max(22, palmWidth * 0.38) * pulse;
+    drawSilhouette(ctx);
+    ctx.restore();
+  }
 }
 
 /**

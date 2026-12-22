@@ -251,10 +251,16 @@ export class CameraManager {
       ctx.fill();
       ctx.restore();
 
+      ctx.save();
+      if (this.demoCanvasEl.classList.contains('mirrored')) {
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+      }
       ctx.fillStyle = 'rgba(0, 229, 255, 0.7)';
       ctx.textAlign = 'center';
       ctx.font = '700 26px "Orbitron", "Plus Jakarta Sans", sans-serif';
       ctx.fillText('BAR DE LOS CHANDI DEMO — CONECTÁ TU CÁMARA', w / 2, h * 0.52);
+      ctx.restore();
 
       this.demoRaf = requestAnimationFrame(renderFrame);
     };

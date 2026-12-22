@@ -4,15 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="description" content="BAR DE LOS CHANDI — Espejo Mágico 100% Web estilo Neón 80s/90s & Vinilo (y Edición Navideña), con guante neón, cámara 4K, impresión 10x15 y Álbum Digital QR." />
-  <title>BAR DE LOS CHANDI — Espejo Mágico Navideño 🎄</title>
-  <link rel="icon" type="image/png" href="./assets/chandi_logo_navidad.png" />
+  <title>BAR DE LOS CHANDI — Espejo Mágico Neón</title>
+  <link rel="icon" type="image/png" href="./assets/chandi_logo_neon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-  <main id="mirror-app" class="mirror-app" data-state="idle" data-theme="navidad">
+  <main id="mirror-app" class="mirror-app" data-state="idle" data-theme="neon">
     <div class="camera-layer">
       <video id="camera-video" class="mirrored" autoplay playsinline muted></video>
       <canvas id="demo-canvas" class="mirrored" style="display:none;"></canvas>
@@ -30,10 +30,10 @@
 
     <header class="mirror-header">
       <div class="event-brand">
-        <img id="brand-medallion-img" class="brand-medallion" src="./assets/chandi_logo_navidad.png" alt="Logo Bar de los Chandi" />
+        <img id="brand-medallion-img" class="brand-medallion" src="./assets/chandi_logo_neon.png" alt="Logo Bar de los Chandi" />
         <div class="event-brand-text">
           <h1 id="event-title" class="event-title">BAR DE LOS CHANDI</h1>
-          <p id="event-subtitle" class="event-subtitle">FELICES FIESTAS • COMPARTIENDO CON AMIGOS</p>
+          <p id="event-subtitle" class="event-subtitle">UN LUGAR PARA COMPARTIR CON AMIGOS • 80s & 90s</p>
         </div>
       </div>
 
@@ -101,7 +101,7 @@
 
       <!-- State: PRINTING & QR -->
       <div class="printing-stage">
-        <img id="printing-logo-img" src="./assets/chandi_logo_navidad.png" alt="Bar de los Chandi" style="width:70px; height:70px; border-radius:50%; filter: drop-shadow(0 0 16px rgba(0,229,255,0.55));" />
+        <img id="printing-logo-img" src="./assets/chandi_logo_neon.png" alt="Bar de los Chandi" style="width:70px; height:70px; border-radius:50%; filter: drop-shadow(0 0 16px rgba(0,229,255,0.55));" />
         <h2 id="printing-title" class="printing-title">Imprimiendo tu recuerdo...</h2>
         <p id="printing-subtitle" class="printing-subtitle">Enviando a Epson L1250...</p>
 
@@ -341,7 +341,7 @@
 
         <div class="field-group">
           <label for="cfg-event-subtitle">Subtítulo / Fecha</label>
-          <input id="cfg-event-subtitle" type="text" placeholder="Ej: FELICES FIESTAS • COMPARTIENDO CON AMIGOS" />
+          <input id="cfg-event-subtitle" type="text" placeholder="Ej: UN LUGAR PARA COMPARTIR CON AMIGOS • 80s & 90s" />
         </div>
 
         <div class="field-group">
@@ -528,7 +528,7 @@
         <div class="field-group">
           <label for="cfg-hand-style">Estilo visual de la mano detectada</label>
           <select id="cfg-hand-style">
-            <option value="neon-glove">⚡ Guante Neón 80s/90s (ecualizador + tubos neón)</option>
+            <option value="neon-glove">⚡ Guante Neón Verde Fluorescente</option>
             <option value="mj-glove">✨ Guante con brillos (estilo Michael Jackson)</option>
             <option value="thick">Líneas gruesas luminosas Neón</option>
             <option value="classic">Líneas clásicas finas Neón</option>

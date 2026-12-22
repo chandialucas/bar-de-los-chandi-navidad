@@ -1542,16 +1542,21 @@ body {
   display: none;
 }
 
+@page {
+  size: 100mm 150mm;
+  margin: 0;
+}
+
 @media print {
-  @page {
-    size: 100mm 150mm;
-    margin: 0;
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   html,
   body {
-    width: 100mm;
-    height: auto;
+    width: 100mm !important;
+    height: auto !important;
     overflow: visible !important;
     background: #ffffff !important;
     margin: 0 !important;
@@ -1564,17 +1569,17 @@ body {
 
   #print-sheet-container {
     display: block !important;
-    width: 100mm;
-    margin: 0;
-    padding: 0;
+    width: 100mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   .print-page {
-    width: 100mm;
-    height: 150mm;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
+    width: 100mm !important;
+    height: 150mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
     page-break-after: always;
     break-after: page;
   }
@@ -1585,9 +1590,9 @@ body {
   }
 
   .print-page img {
-    width: 100mm;
-    height: 150mm;
-    object-fit: cover;
-    display: block;
+    width: 100mm !important;
+    height: 150mm !important;
+    object-fit: cover !important;
+    display: block !important;
   }
 }
