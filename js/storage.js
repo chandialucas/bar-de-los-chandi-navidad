@@ -196,26 +196,54 @@ export async function ensureEventRecord(eventId, name, subtitle) {
 // ============================================================================
 
 function sbHeaders(cfg, extra = {}) {
-  return {
-    apikey: cfg.supabase_anon_key,
-    Authorization: `Bearer ${cfg.supabase_anon_key}`,
+  const key = (cfg.supabase_anon_key || '').trim();
+  const headers = {
+    apikey: key,
     ...extra,
   };
+  // New Supabase publishable keys (sb_publishable_...) are NOT JWTs and must only be sent in `apikey`.
+  // Legacy anon keys (eyJ...) are JWTs and use both `apikey` and `Authorization: Bearer`.
+  if (key && !key.startsWith('sb_publishable_')) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
 }
 
 export async function testCloudConnection(cfg) {
   if (!isCloudEnabled(cfg)) {
     return { ok: false, message: 'Completá la URL y la Anon Key de Supabase primero.' };
   }
+  const bucket = cfg.supabase_bucket || 'espejo-fotos';
   try {
+    // 1. Test database table access (SELECT)
     const res = await fetch(`${cfg.supabase_url}/rest/v1/espejo_photos?select=id&limit=1`, {
       headers: sbHeaders(cfg),
     });
     if (!res.ok) {
       const txt = await res.text();
-      return { ok: false, message: `Error Supabase (${res.status}): ${txt.slice(0, 140)}` };
+      return { ok: false, message: `Error tabla Supabase (${res.status}): ${txt.slice(0, 140)}` };
     }
-    return { ok: true, message: 'Conexión exitosa con Supabase — Álbum QR 4G/5G listo.' };
+
+    // 2. Test Storage bucket upload + delete so we verify photos can actually be uploaded!
+    const probePath = `_healthcheck/probe_${Date.now()}.txt`;
+    const upRes = await fetch(`${cfg.supabase_url}/storage/v1/object/${bucket}/${probePath}`, {
+      method: 'POST',
+      headers: sbHeaders(cfg, { 'Content-Type': 'text/plain', 'x-upsert': 'true' }),
+      body: new Blob(['ok'], { type: 'text/plain' }),
+    });
+    if (!upRes.ok) {
+      const txt = await upRes.text().catch(() => '');
+      return {
+        ok: false,
+        message: `Tabla OK, pero falló subida al bucket "${bucket}" (${upRes.status}): ${txt.slice(0, 140)}`,
+      };
+    }
+    fetch(`${cfg.supabase_url}/storage/v1/object/${bucket}/${probePath}`, {
+      method: 'DELETE',
+      headers: sbHeaders(cfg),
+    }).catch(() => {});
+
+    return { ok: true, message: `Conexión exitosa (Tabla + Storage "${bucket}") — Álbum QR 4G/5G listo.` };
   } catch (err) {
     return { ok: false, message: `No se pudo conectar: ${err.message}` };
   }
@@ -238,7 +266,8 @@ async function uploadPhotoToSupabase(cfg, record, framedDataUrl, thumbDataUrl) {
     body: photoBlob,
   });
   if (!upPhoto.ok) {
-    throw new Error(`Error subiendo foto a Supabase Storage (${upPhoto.status})`);
+    const detail = await upPhoto.text().catch(() => '');
+    throw new Error(`Storage (${upPhoto.status}): ${detail.slice(0, 120)}`);
   }
 
   await fetch(`${cfg.supabase_url}/storage/v1/object/${bucket}/${thumbPath}`, {
@@ -252,7 +281,10 @@ async function uploadPhotoToSupabase(cfg, record, framedDataUrl, thumbDataUrl) {
 
   const rowRes = await fetch(`${cfg.supabase_url}/rest/v1/espejo_photos`, {
     method: 'POST',
-    headers: sbHeaders(cfg, { 'Content-Type': 'application/json', Prefer: 'return=representation' }),
+    headers: sbHeaders(cfg, {
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates,return=representation',
+    }),
     body: JSON.stringify({
       id: record.id,
       event_id: record.event_id,
@@ -267,9 +299,44 @@ async function uploadPhotoToSupabase(cfg, record, framedDataUrl, thumbDataUrl) {
     }),
   });
   if (!rowRes.ok) {
-    throw new Error(`Error guardando registro en Supabase (${rowRes.status})`);
+    const detail = await rowRes.text().catch(() => '');
+    throw new Error(`Tabla (${rowRes.status}): ${detail.slice(0, 120)}`);
   }
   return { url: publicUrl, thumb_url: publicThumbUrl };
+}
+
+let _syncInFlight = false;
+async function retryPendingCloudUploads(cfg, localPhotos) {
+  if (_syncInFlight || !isCloudEnabled(cfg)) return;
+  const pending = (localPhotos || []).filter(
+    (p) => !p.cloud_synced && typeof p.url === 'string' && p.url.startsWith('data:')
+  );
+  if (!pending.length) return;
+  _syncInFlight = true;
+  try {
+    for (const p of pending.slice(0, 5)) {
+      try {
+        const cloud = await uploadPhotoToSupabase(cfg, p, p.url, p.thumb_url || p.url);
+        if (cloud) {
+          const updated = {
+            ...p,
+            cloud_url: cloud.url,
+            cloud_thumb_url: cloud.thumb_url,
+            cloud_synced: true,
+            cloud_error: '',
+          };
+          const db = await openDB();
+          const tx = db.transaction('photos', 'readwrite');
+          await idbReq(tx.objectStore('photos').put(updated));
+        }
+      } catch (err) {
+        console.warn('Reintento de subida a Supabase falló:', p.id, err);
+        break;
+      }
+    }
+  } finally {
+    _syncInFlight = false;
+  }
 }
 
 // ============================================================================
@@ -304,6 +371,7 @@ export async function saveCapturedPhoto(cfg, { framedDataUrl, frameStyle }) {
     url: framedDataUrl,
     thumb_url: thumbDataUrl,
     cloud_synced: false,
+    cloud_error: '',
   };
 
   // 1. Always save locally first (instant & offline-safe)
@@ -319,10 +387,12 @@ export async function saveCapturedPhoto(cfg, { framedDataUrl, frameStyle }) {
         record.cloud_url = cloud.url;
         record.cloud_thumb_url = cloud.thumb_url;
         record.cloud_synced = true;
+        record.cloud_error = '';
         const tx2 = db.transaction('photos', 'readwrite');
         await idbReq(tx2.objectStore('photos').put(record));
       }
     } catch (err) {
+      record.cloud_error = err?.message || String(err);
       console.warn('Guardado local OK, pero falló sincronización a Supabase:', err);
     }
   }
@@ -364,6 +434,7 @@ export async function deletePhotoRecord(cfg, photoId, eventId = '') {
   if (isCloudEnabled(cfg)) {
     const ev = eventId || existing?.event_id || cfg.event_id;
     const fname = existing?.filename || `foto_${photoId}.jpg`;
+    const tname = existing?.thumb_filename || `thumb_${photoId}.jpg`;
     const bucket = cfg.supabase_bucket || 'espejo-fotos';
 
     await Promise.allSettled([
@@ -375,6 +446,10 @@ export async function deletePhotoRecord(cfg, photoId, eventId = '') {
         method: 'DELETE',
         headers: sbHeaders(cfg),
       }),
+      fetch(`${cfg.supabase_url}/storage/v1/object/${bucket}/${ev}/thumbs/${tname}`, {
+        method: 'DELETE',
+        headers: sbHeaders(cfg),
+      }),
     ]);
   }
   return true;
@@ -383,17 +458,25 @@ export async function deletePhotoRecord(cfg, photoId, eventId = '') {
 export async function listEvents(cfg) {
   await ensureEventRecord(cfg.event_id, cfg.event_name, cfg.event_subtitle);
 
-  // If cloud is enabled, try pulling cloud events summary as well (important on guest phones!)
+  const db = await openDB();
+  const tx = db.transaction(['events', 'photos'], 'readonly');
+  const localEvents = (await idbReq(tx.objectStore('events').getAll())) || [];
+  const localPhotos = (await idbReq(tx.objectStore('photos').getAll())) || [];
+
+  const byEvent = new Map();
+  const seenPhotoIds = new Set();
+
+  // Pull cloud events if configured
   if (isCloudEnabled(cfg)) {
     try {
       const res = await fetch(
-        `${cfg.supabase_url}/rest/v1/espejo_photos?select=event_id,event_name,event_subtitle,copies_printed,created_at&order=created_at.desc`,
+        `${cfg.supabase_url}/rest/v1/espejo_photos?select=id,event_id,event_name,event_subtitle,copies_printed,created_at&order=created_at.desc`,
         { headers: sbHeaders(cfg) }
       );
       if (res.ok) {
         const rows = await res.json();
-        const byEvent = new Map();
         for (const row of rows) {
+          seenPhotoIds.add(row.id);
           if (!byEvent.has(row.event_id)) {
             byEvent.set(row.event_id, {
               event_id: row.event_id,
@@ -408,44 +491,67 @@ export async function listEvents(cfg) {
           ev.photo_count += 1;
           ev.total_prints += Number(row.copies_printed || 0);
         }
-        if (!byEvent.has(cfg.event_id)) {
-          byEvent.set(cfg.event_id, {
-            event_id: cfg.event_id,
-            name: cfg.event_name,
-            subtitle: cfg.event_subtitle,
-            photo_count: 0,
-            total_prints: 0,
-            created_at: new Date().toISOString(),
-          });
-        }
-        return Array.from(byEvent.values());
       }
     } catch {
-      // Fallback to local IndexedDB below
+      // Fall through to local IndexedDB merge
     }
   }
 
-  const db = await openDB();
-  const tx = db.transaction(['events', 'photos'], 'readonly');
-  const events = (await idbReq(tx.objectStore('events').getAll())) || [];
-  const photos = (await idbReq(tx.objectStore('photos').getAll())) || [];
-
-  return events
-    .map((ev) => {
-      const evPhotos = photos.filter((p) => p.event_id === ev.event_id);
-      return {
+  // Merge local events and any unsynced local photos so nothing is hidden
+  for (const ev of localEvents) {
+    if (!byEvent.has(ev.event_id)) {
+      byEvent.set(ev.event_id, {
         ...ev,
-        photo_count: evPhotos.length,
-        total_prints: evPhotos.reduce((acc, p) => acc + Number(p.copies_printed || 0), 0),
-      };
-    })
-    .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+        photo_count: 0,
+        total_prints: 0,
+      });
+    }
+  }
+  for (const p of localPhotos) {
+    if (seenPhotoIds.has(p.id)) continue;
+    // Skip local copies that were already synced previously and later deleted from cloud
+    if (isCloudEnabled(cfg) && p.cloud_synced) continue;
+    if (!byEvent.has(p.event_id)) {
+      byEvent.set(p.event_id, {
+        event_id: p.event_id,
+        name: p.event_name || p.event_id,
+        subtitle: p.event_subtitle || PRESET.event_subtitle,
+        photo_count: 0,
+        total_prints: 0,
+        created_at: p.created_at,
+      });
+    }
+    const ev = byEvent.get(p.event_id);
+    ev.photo_count += 1;
+    ev.total_prints += Number(p.copies_printed || 0);
+  }
+
+  if (!byEvent.has(cfg.event_id)) {
+    byEvent.set(cfg.event_id, {
+      event_id: cfg.event_id,
+      name: cfg.event_name,
+      subtitle: cfg.event_subtitle,
+      photo_count: 0,
+      total_prints: 0,
+      created_at: new Date().toISOString(),
+    });
+  }
+
+  return Array.from(byEvent.values()).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
 }
 
 export async function getEventPhotos(cfg, eventId) {
   const targetEvent = eventId || cfg.event_id || PRESET.event_id;
 
-  // Prefer cloud when configured (so phones scanning QR see all event photos!)
+  const db = await openDB();
+  const tx = db.transaction(['events', 'photos'], 'readonly');
+  const ev = await idbReq(tx.objectStore('events').get(targetEvent));
+  const idx = tx.objectStore('photos').index('event_id');
+  const localPhotos = ((await idbReq(idx.getAll(targetEvent))) || []).sort((a, b) =>
+    (b.created_at || '').localeCompare(a.created_at || '')
+  );
+
+  // Pull cloud photos when configured, and merge with any unsynced local photos so photos never disappear on refresh
   if (isCloudEnabled(cfg)) {
     try {
       const res = await fetch(
@@ -454,19 +560,38 @@ export async function getEventPhotos(cfg, eventId) {
       );
       if (res.ok) {
         const rows = await res.json();
-        const first = rows[0];
+        const cloudById = new Map();
+        const merged = [];
+
+        for (const r of rows) {
+          cloudById.set(r.id, r);
+          merged.push({
+            ...r,
+            url: r.url,
+            thumb_url: r.thumb_url || r.url,
+            cloud_synced: true,
+          });
+        }
+
+        // Keep any locally captured photos that haven't finished uploading to cloud yet, and retry syncing them
+        const unsyncedLocal = localPhotos.filter((p) => !cloudById.has(p.id) && !p.cloud_synced);
+        for (const p of unsyncedLocal) {
+          merged.push(p);
+        }
+        if (unsyncedLocal.length) {
+          retryPendingCloudUploads(cfg, unsyncedLocal);
+        }
+
+        merged.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+        const first = rows[0] || merged[0];
         return {
           event_id: targetEvent,
           name: first?.event_name || (targetEvent === cfg.event_id ? cfg.event_name : targetEvent),
           subtitle: first?.event_subtitle || (targetEvent === cfg.event_id ? cfg.event_subtitle : PRESET.event_subtitle),
-          photo_count: rows.length,
-          total_prints: rows.reduce((sum, r) => sum + Number(r.copies_printed || 0), 0),
-          source: 'cloud',
-          photos: rows.map((r) => ({
-            ...r,
-            url: r.url,
-            thumb_url: r.thumb_url || r.url,
-          })),
+          photo_count: merged.length,
+          total_prints: merged.reduce((sum, r) => sum + Number(r.copies_printed || 0), 0),
+          source: unsyncedLocal.length && !rows.length ? 'local' : 'cloud',
+          photos: merged,
         };
       }
     } catch {
@@ -474,21 +599,13 @@ export async function getEventPhotos(cfg, eventId) {
     }
   }
 
-  const db = await openDB();
-  const tx = db.transaction(['events', 'photos'], 'readonly');
-  const ev = await idbReq(tx.objectStore('events').get(targetEvent));
-  const idx = tx.objectStore('photos').index('event_id');
-  const photos = ((await idbReq(idx.getAll(targetEvent))) || []).sort((a, b) =>
-    (b.created_at || '').localeCompare(a.created_at || '')
-  );
-
   return {
     event_id: targetEvent,
     name: ev?.name || cfg.event_name || PRESET.event_name,
     subtitle: ev?.subtitle || cfg.event_subtitle || PRESET.event_subtitle,
-    photo_count: photos.length,
-    total_prints: photos.reduce((sum, p) => sum + Number(p.copies_printed || 0), 0),
+    photo_count: localPhotos.length,
+    total_prints: localPhotos.reduce((sum, p) => sum + Number(p.copies_printed || 0), 0),
     source: 'local',
-    photos,
+    photos: localPhotos,
   };
 }
