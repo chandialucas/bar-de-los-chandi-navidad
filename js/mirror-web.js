@@ -1062,6 +1062,9 @@ class EspejoWebApp {
           this.currentPhoto.id = saved.id;
           this.currentPhoto.url = saved.cloud_url || saved.url;
         }
+        if (saved?.cloud_error) {
+          this.showToast(`Foto guardada local — error nube: ${saved.cloud_error}`);
+        }
         return saved;
       })
       .catch((err) => {
